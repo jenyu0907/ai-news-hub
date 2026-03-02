@@ -1,0 +1,3 @@
+display_name: AI News Summarizer
+short_description: Structure and categorize AI news briefs for daily research workflows.
+default_prompt: Summarize this AI news item into title/date/category/research paragraph with reuse-first tags.
