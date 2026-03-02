@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import fs from "node:fs";
 import path from "node:path";
 import { PRIMARY_CATEGORIES } from "@/lib/constants";
 import { hashString, normalizeText, slugify } from "@/lib/utils";
@@ -14,9 +15,30 @@ type CategoryRow = {
   usage_count: number;
 };
 
-const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "data.db");
-const db = new Database(dbPath);
-db.pragma("journal_mode = WAL");
+function openDatabaseWithFallback() {
+  const configuredPath = process.env.DATABASE_PATH || path.join(process.cwd(), "data.db");
+  const fallbackPath = path.join(process.cwd(), "data.db");
+
+  const tryOpen = (targetPath: string) => {
+    try {
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      const instance = new Database(targetPath);
+      instance.pragma("journal_mode = WAL");
+      return instance;
+    } catch {
+      return null;
+    }
+  };
+
+  return tryOpen(configuredPath) || tryOpen(fallbackPath);
+}
+
+const dbInstance = openDatabaseWithFallback();
+if (!dbInstance) {
+  throw new Error("Failed to open SQLite database. Check DATABASE_PATH and filesystem permissions.");
+}
+const db = dbInstance;
+
 
 function init() {
   db.exec(`
